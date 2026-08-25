@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>가챠 제비뽑기</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  :root {
+    --bg: #111827;
+    --panel: #1f2937;
+    --panel2: #263244;
+    --border: #374151;
+    --text: #ffffff;
+    --muted: #9ca3af;
+    --muted2: #d1d5db;
+    --accent: #4f46e5;
+    --accent-active: #4338ca;
+    --btn2: #374151;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  }
+  body {
+    display: flex;
+    justify-content: center;
+    padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+  }
+  .app {
+    width: 100%;
+    max-width: 420px;
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-bottom: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .tabbar {
+    width: 100%;
+    display: flex;
+    background: var(--panel);
+    border-radius: 12px;
+    padding: 4px;
+    margin-bottom: 20px;
+  }
+  .tab {
+    flex: 1;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: bold;
+    padding: 10px 0;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .tab.active {
+    background: var(--accent);
+    color: white;
+  }
+  .panel {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .panel[hidden] { display: none; }
+  h1 {
+    font-size: 22px;
+    margin: 0 0 4px;
+    text-align: center;
+    width: 100%;
+  }
+  h2 {
+    font-size: 18px;
+    margin: 0 0 4px;
+    width: 100%;
+  }
+  .subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 20px;
+    text-align: center;
+    width: 100%;
+  }
+  .result {
+    width: 100%;
+    background: var(--panel);
+    border-radius: 16px;
+    min-height: clamp(220px, 52vh, 520px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    text-align: center;
+  }
+  .result .rarity {
+    font-size: 13px;
+    font-weight: bold;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .result .item {
+    font-size: 20px;
+    font-weight: bold;
+  }
+  button {
+    font-family: inherit;
+    border: none;
+    cursor: pointer;
+  }
+  .draw-btn {
+    margin-top: 20px;
+    width: 100%;
+    max-width: 240px;
+    padding: 16px;
+    font-size: 17px;
+    font-weight: bold;
+    color: white;
+    background: var(--accent);
+    border-radius: 12px;
+    transition: transform 0.05s ease, background 0.15s ease;
+  }
+  .draw-btn:active {
+    background: var(--accent-active);
+    transform: scale(0.97);
+  }
+  .draw-btn:disabled {
+    background: var(--btn2);
+    color: var(--muted);
+    cursor: not-allowed;
+  }
+  .empty-state {
+    width: 100%;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    background: var(--panel);
+    border-radius: 12px;
+    padding: 16px;
+    margin-top: 20px;
+  }
+  .stats-title {
+    margin-top: 28px;
+    font-size: 14px;
+    font-weight: bold;
+    width: 100%;
+  }
+  .stats {
+    width: 100%;
+    margin-top: 8px;
+  }
+  .stat-row {
+    display: flex;
+    align-items: center;
+    padding: 4px 4px;
+    font-size: 14px;
+  }
+  .stat-row .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 8px;
+    flex-shrink: 0;
+  }
+  .stat-row .label {
+    flex: 1;
+    font-weight: bold;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .stat-row .value {
+    color: var(--muted2);
+    flex-shrink: 0;
+    margin-left: 8px;
+  }
+  .total {
+    margin-top: 8px;
+    font-size: 13px;
+    color: var(--muted);
+    width: 100%;
+    text-align: right;
+  }
+  .reset-btn {
+    margin-top: 20px;
+    padding: 10px 18px;
+    font-size: 13px;
+    color: white;
+    background: var(--btn2);
+    border-radius: 10px;
+  }
+  @keyframes pop {
+    0% { transform: scale(0.9); opacity: 0.4; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .pop { animation: pop 0.18s ease-out; }
+
+  .item-list {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .item-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    background: var(--panel);
+    border-radius: 10px;
+    padding: 8px;
+  }
+  .item-row .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .item-row input {
+    font-family: inherit;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 8px;
+    font-size: 14px;
+  }
+  .item-row .item-name {
+    flex: 1;
+    min-width: 0;
+  }
+  .item-row .item-weight {
+    width: 56px;
+    text-align: center;
+  }
+  .item-row .item-pct {
+    width: 48px;
+    flex-shrink: 0;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: right;
+  }
+  .item-media,
+  .item-loading {
+    width: 100%;
+    flex: 0 0 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 14px;
+  }
+  .media-file,
+  .loading-file { display: none; }
+  .media-btn, .media-remove {
+    padding: 7px 9px;
+    border-radius: 7px;
+    background: var(--panel2);
+    color: var(--muted2);
+    font-size: 12px;
+  }
+  .media-btn {
+    width: 148px;
+    flex: 0 0 148px;
+    text-align: center;
+  }
+  .media-remove { color: var(--danger); }
+  .media-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .loading-seconds {
+    width: 54px;
+    text-align: center;
+  }
+  .loading-label {
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .result-media {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    max-height: min(60vh, 520px);
+    margin-bottom: 16px;
+    border-radius: 10px;
+    object-fit: contain;
+  }
+  .result-media[hidden] { display: none; }
+  .item-row .item-del {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--btn2);
+    color: var(--danger);
+    font-size: 15px;
+    line-height: 1;
+  }
+  .add-btn {
+    margin-top: 12px;
+    width: 100%;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: bold;
+    color: white;
+    background: var(--btn2);
+    border-radius: 10px;
+    border: 1px dashed var(--muted);
+  }
+  .settings-empty {
+    width: 100%;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    padding: 24px 0;
+  }
+
+  .sync-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .sync-btn {
+    flex: 0 0 auto;
+    padding: 9px 12px;
+    font-size: 12px;
+    font-weight: bold;
+    color: white;
+    background: var(--accent);
+    border-radius: 8px;
+  }
+  .sync-btn:active { background: var(--accent-active); }
+  .sync-status {
+    flex: 1;
+    min-width: 0;
+    font-size: 11px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="tabbar">
+    <button class="tab active" id="tabBtnDraw">🎲 뽑기</button>
+    <button class="tab" id="tabBtnSettings">⚙️ 설정</button>
+  </div>
+
+  <div class="panel" id="panelDraw">
+    <h1>🎟️ 제비뽑기</h1>
+    <div class="subtitle" id="itemCountLabel"></div>
+
+    <div class="result" id="result">
+      <div class="rarity" id="rarityLabel">뽑기를 눌러보세요</div>
+      <img class="result-media" id="resultImage" alt="" hidden>
+      <video class="result-media" id="resultVideo" controls autoplay muted playsinline hidden></video>
+      <div class="item" id="itemLabel"></div>
+    </div>
+
+    <button class="draw-btn" id="drawBtn">🎲 뽑기</button>
+    <div class="empty-state" id="emptyState" style="display:none;">
+      아직 등록된 항목이 없어요.<br>설정 탭에서 뽑을 항목을 추가해주세요.
+    </div>
+
+    <div class="stats-title">통계</div>
+    <div class="stats" id="stats"></div>
+    <div class="total" id="total">총 0회</div>
+
+    <button class="reset-btn" id="resetBtn">통계 초기화</button>
+  </div>
+
+  <div class="panel" id="panelSettings" hidden>
+    <h2>뽑기 항목 설정</h2>
+    <div class="subtitle" style="margin-bottom:4px;">
+      항목과 확률(숫자)을 입력하세요. 비율은 자동으로 %로 계산돼요.
+    </div>
+
+    <div class="sync-row">
+      <button class="sync-btn" id="connectFolderBtn">🔗 PC 폴더 연결</button>
+      <span class="sync-status" id="syncStatus">연결 안 됨 (미디어가 이 브라우저에만 저장돼요)</span>
+    </div>
+
+    <div class="item-list" id="itemList"></div>
+    <div class="settings-empty" id="settingsEmpty" style="display:none;">
+      등록된 항목이 없어요. 아래 버튼으로 추가해보세요.
+    </div>
+    <button class="add-btn" id="addItemBtn">+ 항목 추가</button>
+  </div>
+</div>
+
+<script>
+  const ITEMS_KEY = "gacha-items-v2";
+  const STATS_KEY = "gacha-stats-v2";
+  const MEDIA_DB_NAME = "gacha-media-db";
+  const MEDIA_STORE_NAME = "files";
+  const SOUND_PATH = "sound/";
+
+  const DOT_COLORS = ["#6b7280", "#2563eb", "#d97706", "#16a34a", "#db2777", "#0891b2", "#9333ea", "#dc2626"];
+
+  const DEFAULT_ITEMS = [
+    { id: "1", name: "꽝", weight: 50 },
+    { id: "2", name: "사탕", weight: 30 },
+    { id: "3", name: "커피 쿠폰", weight: 15 },
+    { id: "4", name: "1등 상품", weight: 5 },
+  ];
+
+  function makeId() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return "id-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+  }
+
+  function loadItems() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(ITEMS_KEY));
+      if (Array.isArray(saved)) return saved;
+    } catch (e) {}
+    return null;
+  }
+
+  function saveItems() {
+    try { localStorage.setItem(ITEMS_KEY, JSON.stringify(items)); } catch (e) {}
+    writeItemsJson().catch(() => {});
+  }
+
+  function loadStats() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STATS_KEY));
+      if (saved && typeof saved === "object") return saved;
+    } catch (e) {}
+    return {};
+  }
+
+  function saveStats() {
+    try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (e) {}
+  }
+
+  const loadedItems = loadItems();
+  const usingDefaultItems = loadedItems === null;
+  let items = loadedItems || DEFAULT_ITEMS.map(i => ({ ...i }));
+  let stats = loadStats();
+  let currentMediaUrl = null;
+  let isDrawing = false;
+  const sounds = {
+    button: new Audio(`${SOUND_PATH}button_sound.wav`),
+    special: new Audio(`${SOUND_PATH}special.wav`),
+    result: new Audio(`${SOUND_PATH}gacha_result.wav`)
+  };
+  Object.values(sounds).forEach(sound => { sound.preload = "auto"; });
+
+  function playSound(sound) {
+    sound.currentTime = 0;
+    sound.play().catch(() => {});
+  }
+
+  function openMediaDb() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(MEDIA_DB_NAME, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore(MEDIA_STORE_NAME);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async function saveMedia(id, file) {
+    const db = await openMediaDb();
+    await new Promise((resolve, reject) => {
+      const request = db.transaction(MEDIA_STORE_NAME, "readwrite").objectStore(MEDIA_STORE_NAME).put(file, id);
+      request.onsuccess = resolve;
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+  }
+
+  async function loadMedia(id) {
+    const db = await openMediaDb();
+    const file = await new Promise((resolve, reject) => {
+      const request = db.transaction(MEDIA_STORE_NAME).objectStore(MEDIA_STORE_NAME).get(id);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return file;
+  }
+
+  async function removeMedia(id) {
+    const db = await openMediaDb();
+    await new Promise((resolve, reject) => {
+      const request = db.transaction(MEDIA_STORE_NAME, "readwrite").objectStore(MEDIA_STORE_NAME).delete(id);
+      request.onsuccess = resolve;
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+  }
+
+  // ---------- Local folder sync (File System Access API) ----------
+  const FS_DB_NAME = "gacha-fs-db";
+  const FS_STORE_NAME = "handles";
+  const DIR_HANDLE_KEY = "projectDir";
+
+  let projectDirHandle = null;
+  let pendingDirHandle = null;
+
+  function openFsDb() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open(FS_DB_NAME, 1);
+      request.onupgradeneeded = () => request.result.createObjectStore(FS_STORE_NAME);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  async function saveDirHandle(handle) {
+    const db = await openFsDb();
+    await new Promise((resolve, reject) => {
+      const req = db.transaction(FS_STORE_NAME, "readwrite").objectStore(FS_STORE_NAME).put(handle, DIR_HANDLE_KEY);
+      req.onsuccess = resolve;
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+  }
+
+  async function loadDirHandle() {
+    const db = await openFsDb();
+    const handle = await new Promise((resolve, reject) => {
+      const req = db.transaction(FS_STORE_NAME).objectStore(FS_STORE_NAME).get(DIR_HANDLE_KEY);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return handle || null;
+  }
+
+  function extOf(name) {
+    if (!name) return "";
+    const i = name.lastIndexOf(".");
+    return i >= 0 ? name.slice(i) : "";
+  }
+
+  function safeFileName(baseId, originalName, fallbackExt) {
+    const ext = extOf(originalName) || fallbackExt || "";
+    return `${baseId}${ext}`;
+  }
+
+  async function getSubDir(name) {
+    if (!projectDirHandle) return null;
+    return projectDirHandle.getDirectoryHandle(name, { create: true });
+  }
+
+  async function writeMediaFile(fileName, file) {
+    if (!projectDirHandle) return null;
+    try {
+      const dir = await getSubDir("media");
+      const fh = await dir.getFileHandle(fileName, { create: true });
+      const writable = await fh.createWritable();
+      await writable.write(file);
+      await writable.close();
+      return `media/${fileName}`;
+    } catch (e) {
+      console.error(e);
+      return null;
+    }
+  }
+
+  async function deleteMediaFile(path) {
+    if (!projectDirHandle || !path) return;
+    try {
+      const dir = await getSubDir("media");
+      await dir.removeEntry(path.split("/").pop());
+    } catch (e) {}
+  }
+
+  async function writeItemsJson() {
+    if (!projectDirHandle) return;
+    try {
+      const dataDir = await getSubDir("data");
+      const fh = await dataDir.getFileHandle("items.json", { create: true });
+      const writable = await fh.createWritable();
+      const exportable = items.map(i => ({
+        id: i.id,
+        name: i.name,
+        weight: i.weight,
+        media: i.media ? { type: i.media.type, name: i.media.name, path: i.media.path } : undefined,
+        loadingMedia: i.loadingMedia ? { name: i.loadingMedia.name, path: i.loadingMedia.path } : undefined,
+        loadingSeconds: i.loadingSeconds
+      }));
+      await writable.write(JSON.stringify(exportable, null, 2));
+      await writable.close();
+    } catch (e) { console.error(e); }
+  }
+
+  async function syncAllMediaToDisk() {
+    if (!projectDirHandle) return;
+    let changed = false;
+    for (const item of items) {
+      if (item.media && !item.media.path) {
+        try {
+          const file = await loadMedia(item.id);
+          if (file) {
+            const fname = safeFileName(item.id, item.media.name || file.name, item.media.type === "video" ? ".mp4" : ".png");
+            const path = await writeMediaFile(fname, file);
+            if (path) { item.media.path = path; changed = true; }
+          }
+        } catch (e) {}
+      }
+      if (item.loadingMedia && !item.loadingMedia.path) {
+        try {
+          const file = await loadMedia(`loading:${item.id}`);
+          if (file) {
+            const fname = safeFileName(`loading-${item.id}`, item.loadingMedia.name || file.name, ".gif");
+            const path = await writeMediaFile(fname, file);
+            if (path) { item.loadingMedia.path = path; changed = true; }
+          }
+        } catch (e) {}
+      }
+    }
+    if (changed) saveItems();
+    else await writeItemsJson();
+  }
+
+  function updateSyncStatus() {
+    const el = document.getElementById("syncStatus");
+    const btn = document.getElementById("connectFolderBtn");
+    if (!el || !btn) return;
+    if (projectDirHandle) {
+      el.textContent = "✅ PC 폴더에 연결됨 (자동 저장 중)";
+      btn.textContent = "🔗 다시 연결";
+    } else if (pendingDirHandle) {
+      el.textContent = "⚠️ 폴더 연결이 끊겼어요. 다시 눌러 재연결하세요.";
+      btn.textContent = "🔄 폴더 재연결";
+    } else {
+      el.textContent = "연결 안 됨 (미디어가 이 브라우저에만 저장돼요)";
+      btn.textContent = "🔗 PC 폴더 연결";
+    }
+  }
+
+  async function connectFolder() {
+    if (pendingDirHandle) {
+      try {
+        const perm = await pendingDirHandle.requestPermission({ mode: "readwrite" });
+        if (perm === "granted") {
+          projectDirHandle = pendingDirHandle;
+          pendingDirHandle = null;
+          updateSyncStatus();
+          await syncAllMediaToDisk();
+          return;
+        }
+      } catch (e) {}
+    }
+    if (!window.showDirectoryPicker) {
+      alert("이 브라우저는 폴더 연결 기능을 지원하지 않아요. PC의 Chrome 또는 Edge에서 이용해주세요.");
+      return;
+    }
+    try {
+      const handle = await window.showDirectoryPicker();
+      projectDirHandle = handle;
+      pendingDirHandle = null;
+      await saveDirHandle(handle);
+      updateSyncStatus();
+      await syncAllMediaToDisk();
+      alert("폴더가 연결됐어요. 이제 미디어를 등록하면 자동으로 media/ 폴더와 data/items.json에 저장돼요.\npush.bat을 실행하면 GitHub에 반영됩니다.");
+    } catch (e) {}
+  }
+
+  async function tryReconnectFolder() {
+    try {
+      const handle = await loadDirHandle();
+      if (!handle) { updateSyncStatus(); return; }
+      const perm = await handle.queryPermission({ mode: "readwrite" });
+      if (perm === "granted") {
+        projectDirHandle = handle;
+        await syncAllMediaToDisk();
+      } else {
+        pendingDirHandle = handle;
+      }
+    } catch (e) {}
+    updateSyncStatus();
+  }
+
+  function colorFor(index) {
+    return DOT_COLORS[index % DOT_COLORS.length];
+  }
+
+  function totalWeight() {
+    return items.reduce((sum, i) => sum + (Number(i.weight) || 0), 0);
+  }
+
+  function probabilityFor(item) {
+    const total = totalWeight();
+    return total ? (Number(item.weight) || 0) / total * 100 : 0;
+  }
+
+  function weightedDraw() {
+    const total = totalWeight();
+    if (total <= 0) return null;
+    let roll = Math.random() * total;
+    for (const item of items) {
+      const w = Number(item.weight) || 0;
+      if (roll < w) return item;
+      roll -= w;
+    }
+    return items[items.length - 1];
+  }
+
+  // ---------- Tabs ----------
+  const tabBtnDraw = document.getElementById("tabBtnDraw");
+  const tabBtnSettings = document.getElementById("tabBtnSettings");
+  const panelDraw = document.getElementById("panelDraw");
+  const panelSettings = document.getElementById("panelSettings");
+
+  function showTab(tab) {
+    const isDraw = tab === "draw";
+    panelDraw.hidden = !isDraw;
+    panelSettings.hidden = isDraw;
+    tabBtnDraw.classList.toggle("active", isDraw);
+    tabBtnSettings.classList.toggle("active", !isDraw);
+    if (isDraw) renderDraw();
+    else renderSettings();
+  }
+
+  tabBtnDraw.addEventListener("click", () => showTab("draw"));
+  tabBtnSettings.addEventListener("click", () => showTab("settings"));
+
+  // ---------- Draw panel ----------
+  const itemCountLabel = document.getElementById("itemCountLabel");
+  const rarityLabel = document.getElementById("rarityLabel");
+  const itemLabel = document.getElementById("itemLabel");
+  const resultBox = document.getElementById("result");
+  const resultImage = document.getElementById("resultImage");
+  const resultVideo = document.getElementById("resultVideo");
+  const drawBtn = document.getElementById("drawBtn");
+  const emptyState = document.getElementById("emptyState");
+  const statsBox = document.getElementById("stats");
+  const totalLabel = document.getElementById("total");
+
+  function renderDraw() {
+    const hasItems = items.length > 0 && totalWeight() > 0;
+    itemCountLabel.textContent = `등록된 항목 ${items.length}개`;
+    drawBtn.disabled = !hasItems || isDrawing;
+    emptyState.style.display = hasItems ? "none" : "block";
+    drawBtn.style.display = hasItems ? "block" : "none";
+
+    statsBox.innerHTML = "";
+    const total = items.reduce((sum, i) => sum + (stats[i.id] || 0), 0);
+    items.forEach((item, idx) => {
+      const count = stats[item.id] || 0;
+      if (count <= 0) return;
+      const rate = total ? (count / total * 100) : 0;
+      const row = document.createElement("div");
+      row.className = "stat-row";
+      row.innerHTML = `
+        <span class="dot" style="background:${colorFor(idx)}"></span>
+        <span class="label">${escapeHtml(item.name || "(이름 없음)")}</span>
+        <span class="value">${count}회 (${rate.toFixed(1)}%)</span>
+      `;
+      statsBox.appendChild(row);
+    });
+    totalLabel.textContent = `총 ${total}회`;
+  }
+
+  async function showResultMedia(item) {
+    if (currentMediaUrl) URL.revokeObjectURL(currentMediaUrl);
+    currentMediaUrl = null;
+    resultImage.hidden = true;
+    resultVideo.hidden = true;
+    resultVideo.pause();
+    resultVideo.removeAttribute("src");
+    if (!item.media) return;
+    try {
+      let src = null;
+      if (item.media.path) {
+        src = `./${item.media.path}`;
+      } else {
+        const file = await loadMedia(item.id);
+        if (file) { currentMediaUrl = URL.createObjectURL(file); src = currentMediaUrl; }
+      }
+      if (!src) return;
+      if (item.media.type === "video") {
+        resultVideo.src = src;
+        resultVideo.hidden = false;
+        resultVideo.load();
+      } else {
+        resultImage.src = src;
+        resultImage.hidden = false;
+      }
+    } catch (e) {}
+  }
+
+  async function showLoadingMedia(item) {
+    if (!item.loadingMedia) return false;
+    try {
+      let src = null;
+      if (item.loadingMedia.path) {
+        src = `./${item.loadingMedia.path}`;
+      } else {
+        const file = await loadMedia(`loading:${item.id}`);
+        if (file) { currentMediaUrl = URL.createObjectURL(file); src = currentMediaUrl; }
+      }
+      if (!src) return false;
+      resultVideo.hidden = true;
+      resultVideo.pause();
+      resultVideo.removeAttribute("src");
+      resultImage.src = src;
+      resultImage.hidden = false;
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  drawBtn.addEventListener("click", async () => {
+    const chosen = weightedDraw();
+    if (!chosen) return;
+    playSound(sounds.button);
+    const isSpecial = probabilityFor(chosen) <= 5;
+    if (isSpecial) playSound(sounds.special);
+    isDrawing = true;
+    drawBtn.disabled = true;
+    stats[chosen.id] = (stats[chosen.id] || 0) + 1;
+    saveStats();
+
+    const idx = items.findIndex(i => i.id === chosen.id);
+    rarityLabel.textContent = chosen.loadingMedia ? "뽑는 중..." : "결과";
+    rarityLabel.style.color = colorFor(idx);
+    itemLabel.textContent = chosen.loadingMedia ? "" : (chosen.name || "(이름 없음)");
+    resultImage.hidden = true;
+    resultVideo.hidden = true;
+
+    if (chosen.loadingMedia) {
+      const shown = await showLoadingMedia(chosen);
+      if (shown) {
+        const seconds = Math.max(0, Number(chosen.loadingSeconds) || 0);
+        await new Promise(resolve => setTimeout(resolve, seconds * 1000));
+      }
+    }
+    rarityLabel.textContent = "결과";
+    itemLabel.textContent = chosen.name || "(이름 없음)";
+    await showResultMedia(chosen);
+    playSound(sounds.result);
+    isDrawing = false;
+
+    resultBox.classList.remove("pop");
+    void resultBox.offsetWidth;
+    resultBox.classList.add("pop");
+
+    renderDraw();
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", () => {
+    stats = {};
+    saveStats();
+    rarityLabel.textContent = "뽑기를 눌러보세요";
+    rarityLabel.style.color = "var(--muted)";
+    itemLabel.textContent = "";
+    resultImage.hidden = true;
+    resultVideo.hidden = true;
+    renderDraw();
+  });
+
+  // ---------- Settings panel ----------
+  const itemList = document.getElementById("itemList");
+  const settingsEmpty = document.getElementById("settingsEmpty");
+  const addItemBtn = document.getElementById("addItemBtn");
+
+  function renderSettings() {
+    itemList.innerHTML = "";
+    settingsEmpty.style.display = items.length ? "none" : "block";
+
+    const total = totalWeight();
+    items.forEach((item, idx) => {
+      const w = Number(item.weight) || 0;
+      const pct = total ? (w / total * 100) : 0;
+
+      const row = document.createElement("div");
+      row.className = "item-row";
+      row.innerHTML = `
+        <span class="dot" style="background:${colorFor(idx)}"></span>
+        <input type="text" class="item-name" value="${escapeAttr(item.name)}" placeholder="항목 이름">
+        <input type="number" class="item-weight" value="${w}" min="0" step="1">
+        <span class="item-pct">${pct.toFixed(1)}%</span>
+        <button class="item-del" title="삭제">✕</button>
+        <div class="item-media">
+          <input type="file" class="media-file" accept="image/*,video/*">
+          <button type="button" class="media-btn">${item.media ? "미디어 변경" : "이미지/동영상 추가"}</button>
+          <span class="media-name">${escapeHtml(item.media?.name || "등록된 미디어 없음")}</span>
+          ${item.media ? '<button type="button" class="media-remove" title="미디어 삭제">삭제</button>' : ""}
+        </div>
+        <div class="item-loading">
+          <input type="file" class="loading-file" accept="image/gif,.gif">
+          <button type="button" class="media-btn loading-btn">${item.loadingMedia ? "로딩 GIF 변경" : "로딩 이미지 추가"}</button>
+          <span class="media-name">${escapeHtml(item.loadingMedia?.name || "로딩 이미지 없음")}</span>
+          <label class="loading-label" for="loading-seconds-${item.id}">표시</label>
+          <input type="number" class="loading-seconds" id="loading-seconds-${item.id}" value="${Math.max(0, Number(item.loadingSeconds) || 2)}" min="0" max="60" step="0.1" aria-label="로딩 이미지 표시 시간(초)">
+          <span class="loading-label">초</span>
+          ${item.loadingMedia ? '<button type="button" class="media-remove loading-remove" title="로딩 이미지 삭제">삭제</button>' : ""}
+        </div>
+      `;
+
+      row.querySelector(".item-name").addEventListener("input", (e) => {
+        item.name = e.target.value;
+        saveItems();
+      });
+      row.querySelector(".item-weight").addEventListener("input", (e) => {
+        const val = Math.max(0, Number(e.target.value) || 0);
+        item.weight = val;
+        saveItems();
+        updatePercentages();
+      });
+      row.querySelector(".item-del").addEventListener("click", async () => {
+        items = items.filter(i => i.id !== item.id);
+        removeMedia(item.id).catch(() => {});
+        removeMedia(`loading:${item.id}`).catch(() => {});
+        if (item.media?.path) await deleteMediaFile(item.media.path);
+        if (item.loadingMedia?.path) await deleteMediaFile(item.loadingMedia.path);
+        delete stats[item.id];
+        saveItems();
+        saveStats();
+        renderSettings();
+      });
+
+      const mediaFile = row.querySelector(".media-file");
+      row.querySelector(".media-btn").addEventListener("click", () => mediaFile.click());
+      mediaFile.addEventListener("change", async () => {
+        const file = mediaFile.files[0];
+        if (!file) return;
+        await saveMedia(item.id, file);
+        const type = file.type.startsWith("video/") ? "video" : "image";
+        let path;
+        if (projectDirHandle) {
+          const fname = safeFileName(item.id, file.name, type === "video" ? ".mp4" : ".png");
+          path = await writeMediaFile(fname, file) || undefined;
+        }
+        item.media = { name: file.name, type, path };
+        saveItems();
+        renderSettings();
+      });
+      const mediaRemove = row.querySelector(".media-remove");
+      if (mediaRemove) mediaRemove.addEventListener("click", async () => {
+        await removeMedia(item.id);
+        if (item.media?.path) await deleteMediaFile(item.media.path);
+        delete item.media;
+        saveItems();
+        renderSettings();
+      });
+
+      const loadingFile = row.querySelector(".loading-file");
+      row.querySelector(".loading-btn").addEventListener("click", () => loadingFile.click());
+      loadingFile.addEventListener("change", async () => {
+        const file = loadingFile.files[0];
+        if (!file) return;
+        await saveMedia(`loading:${item.id}`, file);
+        let path;
+        if (projectDirHandle) {
+          const fname = safeFileName(`loading-${item.id}`, file.name, ".gif");
+          path = await writeMediaFile(fname, file) || undefined;
+        }
+        item.loadingMedia = { name: file.name, path };
+        if (!(Number(item.loadingSeconds) >= 0)) item.loadingSeconds = 2;
+        saveItems();
+        renderSettings();
+      });
+      row.querySelector(".loading-seconds").addEventListener("input", (e) => {
+        item.loadingSeconds = Math.min(60, Math.max(0, Number(e.target.value) || 0));
+        saveItems();
+      });
+      const loadingRemove = row.querySelector(".loading-remove");
+      if (loadingRemove) loadingRemove.addEventListener("click", async () => {
+        await removeMedia(`loading:${item.id}`);
+        if (item.loadingMedia?.path) await deleteMediaFile(item.loadingMedia.path);
+        delete item.loadingMedia;
+        saveItems();
+        renderSettings();
+      });
+
+      itemList.appendChild(row);
+    });
+  }
+
+  function updatePercentages() {
+    const total = totalWeight();
+    const pctEls = itemList.querySelectorAll(".item-pct");
+    items.forEach((item, idx) => {
+      const w = Number(item.weight) || 0;
+      const pct = total ? (w / total * 100) : 0;
+      if (pctEls[idx]) pctEls[idx].textContent = `${pct.toFixed(1)}%`;
+    });
+  }
+
+  function escapeAttr(str) {
+    return String(str ?? "").replace(/"/g, "&quot;");
+  }
+
+  addItemBtn.addEventListener("click", () => {
+    items.push({ id: makeId(), name: "", weight: 10 });
+    saveItems();
+    renderSettings();
+    const inputs = itemList.querySelectorAll(".item-name");
+    const last = inputs[inputs.length - 1];
+    if (last) last.focus();
+  });
+
+  // ---------- Init ----------
+  document.getElementById("connectFolderBtn").addEventListener("click", () => {
+    connectFolder().then(() => { if (!panelSettings.hidden) renderSettings(); });
+  });
+
+  renderDraw();
+
+  if (usingDefaultItems) {
+    fetch("./data/items.json", { cache: "no-store" })
+      .then(r => (r.ok ? r.json() : null))
+      .then(remote => {
+        if (Array.isArray(remote) && remote.length) {
+          items = remote;
+          try { localStorage.setItem(ITEMS_KEY, JSON.stringify(items)); } catch (e) {}
+          renderDraw();
+          if (!panelSettings.hidden) renderSettings();
+        }
+      })
+      .catch(() => {});
+  }
+
+  tryReconnectFolder().then(() => { if (!panelSettings.hidden) renderSettings(); });
+
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
